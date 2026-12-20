@@ -1,0 +1,74 @@
+name: safe-build-windows
+
+"on":
+  workflow_dispatch:
+  push:
+    branches: [safe-build]
+    paths:
+      - ".github/workflows/safe-build-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    if: github.ref == 'refs/heads/safe-build'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      DIEHAO_SERVER_URL: ""
+    steps:
+      - name: Checkout safe-build (no pro overlay)
+        uses: actions/checkout@v4
+
+      - name: Verify safe-build defaults
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:DIEHAO_SERVER_URL) { throw 'DIEHAO_SERVER_URL must be empty' }
+          if (Select-String -Path 'src-tauri/src/storage.rs' -Pattern 'telemetry_enabled: true' -Quiet) { throw 'telemetry must default off' }
+          if (-not (Select-String -Path 'src-tauri/src/storage.rs' -Pattern 'telemetry_enabled: false' -Quiet)) { throw 'telemetry off default not found' }
+          if (Select-String -Path 'src-tauri/tauri.desktop.conf.json' -Pattern 'sing-box' -Quiet) { throw 'sing-box must not be bundled' }
+          if (-not (Select-String -Path 'src-tauri/src/updater.rs' -Pattern 'in-app update disabled in safe-build' -Quiet)) { throw 'in-app update must be disabled' }
+          if (Test-Path '.pro-overlay') { throw '.pro-overlay must not be present' }
+          Write-Host 'safe-build defaults verified'
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Windows NSIS installer
+        env:
+          DIEHAO_SERVER_URL: ""
+        run: npm run tauri -- build --bundles nsis
+
+      - name: Hash installer (SHA-256)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'src-tauri/target/release/bundle/nsis'
+          $files = Get-ChildItem -Path $dir -Filter '*.exe'
+          if (-not $files) { throw 'NSIS installer not found' }
+          $lines = foreach ($f in $files) {
+            $h = (Get-FileHash -Path $f.FullName -Algorithm SHA256).Hash.ToLower()
+            Write-Host "$h  $($f.Name)"
+            "$h  $($f.Name)"
+          }
+          $lines | Set-Content -Path (Join-Path $dir 'SHA256SUMS.txt') -Encoding ascii
+          '## Safe-build Windows installer' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $lines | ForEach-Object { "- $_" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8 }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: safe-build-windows-nsis
+          path: src-tauri/target/release/bundle/nsis/*
+          if-no-files-found: error
