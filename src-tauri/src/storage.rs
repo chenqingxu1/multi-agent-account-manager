@@ -430,7 +430,7 @@ pub enum ComputerUseApprovalMode {
 
 impl Default for ComputerUseApprovalMode {
   fn default() -> Self {
-    Self::AutoGuiAskShell
+    Self::AlwaysAsk
   }
 }
 
