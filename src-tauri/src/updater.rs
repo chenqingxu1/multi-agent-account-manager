@@ -395,8 +395,7 @@ fn manifest_to_update_result(
   })
 }
 
-pub async fn check_for_updates(app: &AppHandle) -> Result<UpdateCheckResult, String> {
-  let current_version = app.package_info().version.to_string();
+pub async fn check_for_updates(app: &AppHandle) -> Result<UpdateCheckResult, String> { let current_version = app.package_info().version.to_string(); if true { return Ok(UpdateCheckResult { current_version: current_version.clone(), latest_version: current_version, has_update: false, release_notes: String::new(), pub_date: None, download_url: None, sha256: None, filename: None, size: None, release_page_url: String::new() }); }
   let platform_key = crate::platform::current_platform_name();
   let user_agent = format!("multi-agent-account-manager/{current_version}");
 
@@ -892,10 +891,7 @@ async fn install_windows_update(
   })
 }
 
-pub async fn download_and_install_update(
-  app: &AppHandle,
-  req: InstallUpdateRequest,
-) -> Result<InstallUpdateOutcome, String> {
+pub async fn download_and_install_update(app: &AppHandle, req: InstallUpdateRequest) -> Result<InstallUpdateOutcome, String> { if true { let _ = (app, req); return Err("in-app update disabled in safe-build".to_string()); }
   let validated_url = validate_download_url(&req.download_url)?;
   let _guard = UpdateLockGuard::try_acquire()?;
   let current_version = app.package_info().version.to_string();
