@@ -477,7 +477,7 @@ impl Default for ComputerUseSettings {
   fn default() -> Self {
     Self {
       enabled: false,
-      approval_mode: ComputerUseApprovalMode::AutoGuiAskShell,
+      approval_mode: ComputerUseApprovalMode::AlwaysAsk,
       max_steps: default_computer_use_max_steps(),
       app_blocklist: default_computer_use_blocklist(),
       app_allowlist: Vec::new(),
@@ -741,8 +741,7 @@ pub struct AppSettings {
   pub minimize_to_tray: bool,
   #[serde(default)]
   pub prevent_sleep: bool,
-  #[serde(default = "default_true")]
-  pub telemetry_enabled: bool,
+  #[serde(default)] pub telemetry_enabled: bool,
   #[serde(default = "default_global_shortcut")]
   pub global_shortcut: String,
   #[serde(default = "default_ui_zoom_percent")]
@@ -810,7 +809,7 @@ impl Default for AppSettings {
     Self {
       minimize_to_tray: true,
       prevent_sleep: false,
-      telemetry_enabled: true,
+      telemetry_enabled: false,
       global_shortcut: default_global_shortcut(),
       ui_zoom_percent: default_ui_zoom_percent(),
       download_directory: None,
